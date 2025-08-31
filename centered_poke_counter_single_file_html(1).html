@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Poke Counter</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --text: #e5e7eb;
+      --accent: #22c55e;
+      --accent-pressed: #16a34a;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: radial-gradient(1200px 800px at 50% 0%, #111827 0%, var(--bg) 60%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      min-height: 100svh;
+    }
+
+    .card {
+      display: grid;
+      justify-items: center;
+      gap: 1rem;
+      padding: 2.5rem 2.75rem;
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 1.25rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+      text-align: center;
+    }
+
+    .label { font-size: 0.95rem; opacity: 0.8; letter-spacing: 0.04em; text-transform: uppercase; }
+
+    .count { font-size: clamp(3rem, 8vw, 5rem); font-weight: 800; line-height: 1; letter-spacing: 0.02em; text-shadow: 0 4px 20px rgba(0,0,0,0.45); }
+
+    .btn {
+      appearance: none;
+      border: none;
+      padding: 1rem 2.25rem;
+      border-radius: 999px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(180deg, var(--accent), var(--accent-pressed));
+      color: #001b08;
+      box-shadow: 0 10px 24px rgba(34, 197, 94, 0.35), inset 0 1px 0 rgba(255,255,255,0.3);
+      transition: transform 120ms ease, box-shadow 200ms ease, filter 200ms ease;
+    }
+
+    .btn:hover { filter: brightness(1.05); box-shadow: 0 12px 28px rgba(34, 197, 94, 0.45), inset 0 1px 0 rgba(255,255,255,0.4); }
+
+    .btn:active { transform: translateY(1px) scale(0.99); filter: brightness(0.98); }
+
+    .hint { font-size: 0.9rem; opacity: 0.7; }
+
+    canvas#confetti {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <main class="card" aria-live="polite">
+    <div class="label">Pokes</div>
+    <output id="count" class="count" role="status" aria-live="polite" aria-atomic="true">0</output>
+    <button id="pokeBtn" class="btn" type="button" aria-describedby="hint">Poke</button>
+    <div id="hint" class="hint">Click the button to count up</div>
+  </main>
+
+  <canvas id="confetti"></canvas>
+
+  <script>
+    (function () {
+      const out = document.getElementById('count');
+      const btn = document.getElementById('pokeBtn');
+      let count = 0;
+
+      function update() {
+        out.textContent = count.toLocaleString();
+      }
+
+      btn.addEventListener('click', () => {
+        count++;
+        update();
+        if (count === 100) {
+          launchConfetti();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.key === ' ' || e.code === 'Space') && !e.repeat) {
+          e.preventDefault();
+          btn.click();
+        }
+      });
+
+      // Confetti implementation
+      const canvas = document.getElementById('confetti');
+      const ctx = canvas.getContext('2d');
+      let confettiPieces = [];
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function launchConfetti() {
+        confettiPieces = Array.from({ length: 150 }, () => createPiece());
+        requestAnimationFrame(updateConfetti);
+      }
+
+      function createPiece() {
+        return {
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height - canvas.height,
+          r: Math.random() * 6 + 4,
+          dx: Math.random() - 0.5,
+          dy: Math.random() * 3 + 2,
+          color: `hsl(${Math.random() * 360}, 100%, 50%)`
+        };
+      }
+
+      function updateConfetti() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confettiPieces.forEach(p => {
+          p.x += p.dx;
+          p.y += p.dy;
+          if (p.y > canvas.height) p.y = -10;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, 2 * Math.PI);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        });
+        if (confettiPieces.length) {
+          requestAnimationFrame(updateConfetti);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
